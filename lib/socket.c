@@ -1404,7 +1404,12 @@ smb2_service_fd(struct smb2_context *smb2, t_socket fd, int revents)
                 if (smb2->next_addrinfo != NULL) {
                     int err = smb2_connect_async_next_addr(smb2,
                                                            smb2->next_addrinfo);
-                    return err == 0 ? 0 : -1;
+                    if (err != 0) {
+                            /* None of the rest could be started: do not
+                             * offer them again. */
+                            smb2->next_addrinfo = NULL;
+                    }
+                    return err == 0 || smb2->connecting_fds_count > 0 ? 0 : -1;
                 }
                 goto out;
         } else if (fd != smb2->fd) {
@@ -1423,6 +1428,20 @@ smb2_service_fd(struct smb2_context *smb2, t_socket fd, int revents)
                          * only the first one is connected and all other FDs
                          * are dropped. */
                         return 0;
+                }
+                if (smb2->connecting_fds_count > 1) {
+                        int err = 0;
+                        socklen_t err_size = sizeof(err);
+
+                        /* A failed address must not take the others with it.
+                         * Only the last one completes the connect, below. */
+                        if (revents & (POLLERR | POLLHUP) ||
+                            getsockopt(fd, SOL_SOCKET, SO_ERROR,
+                                       (char *)&err, &err_size) != 0 ||
+                            err != 0) {
+                                smb2_close_connecting_fd(smb2, fd);
+                                return 0;
+                        }
                 }
         }
 
