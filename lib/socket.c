@@ -1944,6 +1944,7 @@ smb2_connect_async(struct smb2_context *smb2, const char *server,
         int err;
         size_t addr_count = 0;
         const struct addrinfo *ai;
+        struct addrinfo hints;
 
         if (SMB2_VALID_SOCKET(smb2->fd)) {
                 smb2_set_error(smb2, "Trying to connect but already "
@@ -1999,8 +2000,11 @@ smb2_connect_async(struct smb2_context *smb2, const char *server,
 #endif
         }
 
-        /* is it a hostname ? */
-        err = getaddrinfo(host, port, NULL, &smb2->addrinfos);
+        /* is it a hostname ? Without a socket type every address is listed
+         * several times, once for each type. */
+        memset(&hints, 0, sizeof(hints));
+        hints.ai_socktype = SOCK_STREAM;
+        err = getaddrinfo(host, port, &hints, &smb2->addrinfos);
         if (err != 0) {
                 free(addr);
 #if defined(_WINDOWS) || defined(__MINGW32__) || defined(_XBOX)
