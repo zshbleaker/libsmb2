@@ -4,10 +4,10 @@ import PackageDescription
 let package = Package(
     name: "libsmb2",
     platforms: [
-        .macOS(.v26),
-        .iOS(.v26),
-        .tvOS(.v26),
-        .visionOS(.v26),
+        .macOS(.v15),
+        .iOS(.v18),
+        .tvOS(.v18),
+        .visionOS(.v2),
     ],
     products: [
         // Static: it becomes part of TrimlySMBKit, which is a dynamic library.
