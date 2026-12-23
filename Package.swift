@@ -10,12 +10,10 @@ let package = Package(
         .visionOS(.v26),
     ],
     products: [
-        // Dynamic, so that an app can ship the library as a framework of its own.
-        .library(name: "libsmb2", type: .dynamic, targets: ["libsmb2", "libsmb2Link"]),
+        // Static: it becomes part of TrimlySMBKit, which is a dynamic library.
+        .library(name: "libsmb2", type: .static, targets: ["libsmb2"]),
     ],
     targets: [
-        // No code. It makes Xcode link the library with the Swift driver.
-        .target(name: "libsmb2Link", dependencies: ["libsmb2"], path: "swift"),
         // Imported as SMB2, the module in include/module.modulemap.
         .target(
             name: "libsmb2",
